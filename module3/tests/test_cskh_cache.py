@@ -178,7 +178,7 @@ def test_cache_lru_eviction():
     assert cache.get("k3") is not None
 
 
-@pytest.mark.anyio
+@pytest.mark.asyncio
 async def test_single_flight_stampede_prevention():
     """Kiểm tra Single-Flight Lock: 5 cuộc gọi đồng thời cho cùng 1 key chỉ gọi LLM 1 lần."""
     cache = ChatbotResponseCache(max_entries=10, ttl_seconds=60)

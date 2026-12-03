@@ -1,6 +1,5 @@
 """
 ML Engine — Chạy inference LightGBM + tính toán SHAP values cục bộ.
-Triển khai hoàn thiện cho Tuần 2 (Sprint 2).
 
 Guardrails:
 - Ngưỡng rủi ro chuẩn hóa: HighRisk < 0.50, MediumRisk 0.50–0.74, LowRisk >= 0.75

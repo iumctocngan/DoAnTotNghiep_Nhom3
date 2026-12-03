@@ -46,6 +46,7 @@ Kiểm tra và điều chỉnh các biến sau trong `.env` cho đúng máy đan
 ```dotenv
 DB_CONNECTION_STRING=DRIVER={ODBC Driver 17 for SQL Server};SERVER=.\SQLEXPRESS;DATABASE=CmsEduDb;Trusted_Connection=Yes;TrustServerCertificate=Yes;
 GEMINI_API_KEY=
+GEMINI_API_KEY_FALLBACK=
 OPENAI_API_KEY=
 LLM_PROVIDER=gemini
 LLM_MODEL=gemini-3.5-flash-lite
@@ -59,7 +60,7 @@ JWT_SIGNING_KEY=
 ```
 
 - Chỉnh `SERVER`, `DATABASE` và phương thức xác thực SQL Server theo cấu hình máy.
-- Đặt khóa cho provider được chọn ở `LLM_PROVIDER` (`gemini` hoặc `openai`). Chức năng sinh kịch bản sẽ trả lỗi cấu hình nếu khóa tương ứng đang để trống.
+- Đặt khóa cho provider được chọn ở `LLM_PROVIDER` (`gemini` hoặc `openai`). Với Gemini, có thể đặt thêm `GEMINI_API_KEY_FALLBACK`; AI Service thử khóa dự phòng khi khóa chính gặp lỗi API. Chức năng sinh kịch bản sẽ trả lỗi cấu hình nếu không có khóa Gemini nào hoặc khóa OpenAI tương ứng.
 - Đặt `JWT_ISSUER`, `JWT_AUDIENCE` và `JWT_SIGNING_KEY` khớp với cấu hình `Jwt:Issuer`, `Jwt:Audience` và `Jwt:SigningKey` của Core API. Khóa phải có tối thiểu 32 ký tự; không commit hoặc chia sẻ khóa thật.
 - `ML_MODEL_PATH` mặc định được tính tương đối từ thư mục `module3`; giữ nguyên thư mục làm việc như các lệnh trong hướng dẫn.
 
@@ -89,7 +90,7 @@ Invoke-RestMethod http://127.0.0.1:8001/health
 
 `/health` chỉ xác nhận tiến trình FastAPI đang chạy; endpoint này không kiểm tra SQL Server, model hoặc nhà cung cấp LLM.
 
-Core API không nhận hoặc lưu khóa Gemini/OpenAI. Chỉ cấu hình khóa mới trong `module3/.env`, sau đó khởi động lại AI Service.
+Core API không nhận hoặc lưu khóa Gemini/OpenAI. Chỉ cấu hình khóa trong `module3/.env`, sau đó khởi động lại AI Service.
 
 ## 5. Các endpoint AI hiện được khai báo
 
@@ -146,19 +147,15 @@ Prediction router lưu snapshot dự đoán mới vào `StudentRenewalPrediction
 
 ## 6. Model LightGBM
 
-Nếu chưa có file `ai_service/ml_models/renewal_model.joblib`, lần inference đầu tiên sẽ gọi hàm huấn luyện tích hợp trong `ai_service/train_model.py` để tạo model từ dữ liệu mô phỏng. Có thể chủ động tạo model theo cách đó:
+AI Service cần có sẵn file `ai_service/ml_models/renewal_model.joblib` (hoặc đường dẫn được đặt trong `ML_MODEL_PATH`) để chạy dự đoán. Nếu thiếu artifact, endpoint dự đoán sẽ báo lỗi; service không tự huấn luyện model khi nhận request.
 
-```powershell
-python .\ai_service\train_model.py
-```
-
-Pipeline `ai_service/scripts/prepare_dataset_and_train.py` là lựa chọn khác: nó lấy feature từ SQL Server, đọc nhãn tại `Tài liệu/labeled_student_targets.json` và tạo artifact model. Chỉ chạy khi đã kiểm tra database, dữ liệu nhãn và hiểu rõ pipeline huấn luyện; pipeline này có thể ghi đè model/metadata hiện có:
+Khi cần tạo hoặc cập nhật model, chạy pipeline huấn luyện riêng sau khi kiểm tra database và dữ liệu nhãn. Pipeline đọc nhãn tại `Tài liệu/labeled_student_targets.json` và có thể ghi đè model/metadata hiện có:
 
 ```powershell
 python .\ai_service\scripts\prepare_dataset_and_train.py
 ```
 
-Không dùng kết quả huấn luyện từ dữ liệu mô phỏng thay cho đánh giá model trên dữ liệu triển khai thực tế.
+Đảm bảo artifact đã được tạo và đặt đúng đường dẫn trước khi khởi động luồng dự đoán.
 
 ## 7. Chạy kiểm thử
 

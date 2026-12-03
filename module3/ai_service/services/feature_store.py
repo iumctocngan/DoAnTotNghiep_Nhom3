@@ -119,8 +119,39 @@ def extract_features_for_student(db: Session, student_id: int, enrollment_id: in
                 prev_avg = sum(extracted_scores[1:4]) / len(extracted_scores[1:4])
                 features["score_drop_trend"] = round(extracted_scores[0] - prev_avg, 2)
 
-        # 5. Tỷ lệ hoàn thành bài tập về nhà (mặc định 0.80 hoặc theo điểm danh chuyên cần)
-        features["homework_completion_rate"] = round(min(1.0, max(0.0, features["attendance_rate_last_60d"] * 0.95)), 2)
+        # 5. Tỷ lệ hoàn thành bài tập về nhà: ưu tiên đọc tiêu chí "SACH-BAI-TAP" từ Assessment (Module 1), fallback attendance * 0.95
+        hw_rate = None
+        try:
+            hw_query = text("""
+                SELECT TOP 1 a.ScoresJson, r.DefinitionJson
+                FROM Assessment a
+                INNER JOIN AssessmentRubric r ON a.RubricId = r.Id
+                WHERE a.EnrollmentId = :enrollment_id
+                  AND a.ApprovedAt IS NOT NULL
+                  AND a.ScoresJson IS NOT NULL
+                  AND r.DefinitionJson IS NOT NULL
+                ORDER BY a.ApprovedAt DESC, a.Id DESC
+            """)
+            hw_row = db.execute(hw_query, {"enrollment_id": enrollment_id}).mappings().first()
+            if hw_row:
+                import json
+                scores = json.loads(hw_row["ScoresJson"])
+                criteria = json.loads(hw_row["DefinitionJson"])
+                if isinstance(scores, list) and isinstance(criteria, list):
+                    for idx, crit in enumerate(criteria):
+                        if isinstance(crit, dict) and str(crit.get("Clo") or crit.get("clo") or "").strip().upper() == "SACH-BAI-TAP":
+                            if idx < len(scores):
+                                raw_score = float(scores[idx])
+                                norm = raw_score / 10.0 if raw_score <= 10.0 else raw_score / 100.0
+                                hw_rate = round(min(1.0, max(0.0, norm)), 2)
+                            break
+        except Exception:
+            hw_rate = None
+
+        if hw_rate is not None:
+            features["homework_completion_rate"] = hw_rate
+        else:
+            features["homework_completion_rate"] = round(min(1.0, max(0.0, features["attendance_rate_last_60d"] * 0.95)), 2)
 
         # 6. Mức độ tương tác của phụ huynh (CskhInteractions)
         interact_query = text("""

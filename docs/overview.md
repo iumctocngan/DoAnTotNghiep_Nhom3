@@ -195,3 +195,7 @@ Mục này tổng hợp các quyết định MVP để nhóm đối chiếu khi 
 - Cảnh báo tái phí trong 30 ngày.
 - Phát hiện học sinh vắng ít nhất 3 trong 10 session gần nhất.
 - Audit pause/resume, lịch sử liên hệ và báo cáo nâng cao.
+
+## 13. Sơ đồ lớp
+
+PlantUML của các lớp hiện có trong source được lưu tại [class-diagrams.puml](class-diagrams.puml), gồm ba sơ đồ: AI Analytics và Chatbot; Tài chính và chăm sóc khách hàng; Quản lý đào tạo và học viên. Các lớp tham chiếu được rút gọn ở sơ đồ phụ trợ; các phần mở rộng vẫn được tách khỏi phạm vi MVP đã chốt.

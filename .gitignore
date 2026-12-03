@@ -5,3 +5,7 @@
 
 # Local migration tooling
 .tools/
+
+# Module 3 local credentials
+/module3/.env
+/module3/.venv-gemini/
