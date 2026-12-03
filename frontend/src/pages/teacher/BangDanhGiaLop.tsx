@@ -9,7 +9,7 @@ export type Rubric = { id: number; name: string; criteria: Criterion[] };
 export type HocSinhLop = { id: number; fullName: string; studentCode: string };
 type HocSinh = HocSinhLop & { attendance: string };
 type BaiDaLuu = { id: number; enrollmentId: number; scores: number[]; feedback: string | null;
-  feedbackSource: string | null; approvedAt: string | null };
+  feedbackSource: string | null; approvedAt: string | null; needsFeedbackRefresh: boolean };
 type Bang = { students: HocSinh[]; grades: BaiDaLuu[] };
 type ThuocTinh = {
   buoiId: number; danhSachLop: HocSinhLop[]; rubric?: Rubric;
@@ -47,17 +47,12 @@ export function BangDanhGiaLop({ buoiId, danhSachLop, rubric, khoa, datDangXuLy 
     const daLuu = bai.get(x.id);
     return daLuu && !daLuu.approvedAt ? [daLuu] : [];
   });
-  const tenHocSinh = new Map(hocSinh.map(hs => [hs.id, hs.fullName.trim()]));
-  const banNhapCu = (x: BaiDaLuu) => x.feedbackSource?.startsWith('LLM:') && !!x.feedback &&
-    (x.feedback.trim().split(/\s+/).length < 250 ||
-      !x.feedback.toLowerCase().includes(tenHocSinh.get(x.enrollmentId)?.toLowerCase() ?? '') ||
-      /(?:\b(?:CLO(?:[\s-]*[0-9]+)?|rubric)\b|(?<!\p{L})điểm\s*[:=]?\s*\d|\b\d+(?:[.,]\d+)?\s*(?:điểm\b|\/\s*10\b|trên\s+(?:thang\s+)?10\b))/iu.test(x.feedback));
   const coDiemNgoaiKhoang = canLuu.some(hs => rubric?.criteria.some((tieuChi, i) => {
     const diem = diemNhap[hs.id]?.[i];
     return tieuChi.numericScore && diem != null && (diem < 0 || diem > 10);
   }));
   const canSinh = banNhapDaChon.filter(x => (!x.feedback && !nhanXet(x).trim()) ||
-    (banSua[x.id] == null && banNhapCu(x)));
+    (banSua[x.id] == null && x.needsFeedbackRefresh));
   const canDuyet = banNhapDaChon.filter(x => nhanXet(x).trim());
   const biKhoa = khoa || !!tacVu;
 
@@ -72,7 +67,7 @@ export function BangDanhGiaLop({ buoiId, danhSachLop, rubric, khoa, datDangXuLy 
     const invalidRows = rows.filter(x => x.scores.some(diem => diem == null || diem < 0 || diem > 10));
     if (loai === 'luu' && invalidRows.length) {
       const message = rubric.criteria.some(criterion => criterion.numericScore)
-        ? 'Điền đầy đủ các tiêu chí và điểm sách bài tập từ 0 đến 10.'
+        ? 'Điền đầy đủ các tiêu chí và điểm bài tập về nhà từ 0 đến 10.'
         : 'Chọn mức cho từng tiêu chí trước khi lưu.';
       datLoiDong(Object.fromEntries(invalidRows.map(x => [x.enrollmentId, message])));
       return;
@@ -99,7 +94,7 @@ export function BangDanhGiaLop({ buoiId, danhSachLop, rubric, khoa, datDangXuLy 
               cache.setQueryData<Bang>(queryKey, current => current && ({
                 ...current,
                 grades: current.grades.map(grade => grade.id === dong.id && !grade.approvedAt
-                  ? { ...grade, ...draft }
+                  ? { ...grade, ...draft, needsFeedbackRefresh: false }
                   : grade),
               }));
             } catch (loi) {
@@ -237,7 +232,7 @@ export function BangDanhGiaLop({ buoiId, danhSachLop, rubric, khoa, datDangXuLy 
         const daLuu = bai.get(hs.id);
         if (!daLuu) return null;
         return <article key={daLuu.id}>
-          <label><strong>{hs.fullName} · {daLuu.approvedAt ? 'Đã xác nhận' : banNhapCu(daLuu) ? 'Có thể tạo lại bản nháp'
+          <label><strong>{hs.fullName} · {daLuu.approvedAt ? 'Đã xác nhận' : daLuu.needsFeedbackRefresh ? 'Có thể tạo lại bản nháp'
             : daLuu.feedback ? 'Chờ xác nhận' : 'Chưa có nhận xét'}</strong>
             <textarea rows={5} value={nhanXet(daLuu)} maxLength={6000}
               disabled={biKhoa || !!daLuu.approvedAt || hs.attendance !== 'Present'}

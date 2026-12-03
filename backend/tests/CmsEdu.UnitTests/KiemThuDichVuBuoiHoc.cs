@@ -6,12 +6,53 @@ using CmsEdu.Domain.Enums;
 using CmsEdu.Infrastructure.Persistence;
 using CmsEdu.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using ValidationException = CmsEdu.Application.Common.Exceptions.ValidationException;
 
 namespace CmsEdu.UnitTests;
 
 public class KiemThuDichVuBuoiHoc
 {
+    [Theory]
+    [InlineData("oneWeek", 1)]
+    [InlineData("twoWeeks", 2)]
+    [InlineData("oneMonth", 5)]
+    public async Task TaoKyNghiAsync_DoiLichVaGiuThuTuBaiHoc(string duration, int weeks)
+    {
+        await using var fixture = await GiaLapBuoiHoc.TaoMoiAsync();
+        var start = new DateOnly(DateTime.UtcNow.Year + 1, 1, 1);
+        var lop = fixture.LopHoc;
+        lop.StartDate = start;
+        lop.EndDate = start.AddDays(21);
+        lop.DayOfWeek = start.DayOfWeek;
+        var first = new Session
+        {
+            Class = lop, Lesson = new Lesson { LevelId = lop.LevelId, Code = "B1", Name = "Bài 1" },
+            SessionDate = start, StartTime = lop.StartTime, EndTime = lop.EndTime, IsRegular = true
+        };
+        var second = new Session
+        {
+            Class = lop, Lesson = new Lesson { LevelId = lop.LevelId, Code = "B2", Name = "Bài 2" },
+            SessionDate = start.AddDays(7), StartTime = lop.StartTime, EndTime = lop.EndTime, IsRegular = true
+        };
+        fixture.NguCanh.Sessions.AddRange(first, second);
+        await fixture.NguCanh.SaveChangesAsync();
+        var lessonIds = new[] { first.LessonId, second.LessonId };
+
+        var request = new YeuCauNghiToanTrungTam(start, duration);
+        var closure = await fixture.DichVu.TaoKyNghiAsync(request, default);
+        Assert.Equal(closure, await fixture.DichVu.TaoKyNghiAsync(request, default));
+        await fixture.DichVu.DongBoLichTuanAsync(lop.Id, null, start, start.AddDays(6));
+        var sessions = await fixture.NguCanh.Sessions.OrderBy(x => x.SessionDate).ToListAsync();
+
+        Assert.Equal(lessonIds, sessions.Select(x => x.LessonId));
+        Assert.Equal(new[] { start.AddDays(7 * weeks), start.AddDays(7 * (weeks + 1)) },
+            sessions.Select(x => x.SessionDate));
+        Assert.All(sessions, x => Assert.True(x.IsRegular));
+        Assert.Equal(start.AddDays(21 + 7 * weeks), lop.EndDate);
+        Assert.Equal(duration == "oneMonth" ? start.AddMonths(1) : start.AddDays(weeks * 7), closure.ResumeDate);
+    }
+
     [Fact]
     public async Task TaoBuoiHocAsync_TuChoiBaiHocKhongCungCapDo()
     {
@@ -129,6 +170,7 @@ public class KiemThuDichVuBuoiHoc
         {
             var options = new DbContextOptionsBuilder<AppDbContext>()
                 .UseInMemoryDatabase(Guid.NewGuid().ToString())
+                .ConfigureWarnings(warnings => warnings.Ignore(InMemoryEventId.TransactionIgnoredWarning))
                 .Options;
             var nguCanh = new AppDbContext(options);
             var capDo = new Level { Code = "L1", Name = "Level 1", SortOrder = 1 };

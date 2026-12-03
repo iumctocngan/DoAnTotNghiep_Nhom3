@@ -29,7 +29,7 @@ public class LessonCloAssessmentTests
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var userId = await db.Users.Select(x => x.Id).SingleAsync();
         var date = new DateOnly(2026, 9, 6);
-        var level = new Level { Code = "CD1", Name = "Cấp độ 1", Course = new Course { Code = "KH1", Name = "Toán" } };
+        var level = new Level { Code = "CD1", Name = "Cấp độ 1", Course = new Course { Code = "U", Name = "Ucrea" } };
         var lesson = new Lesson { Level = level, Code = "BH1", Name = "Chia hình", Objective = "Chia hình thành phần bằng nhau" };
         var start = new TimeOnly(8, 0);
         var end = new TimeOnly(9, 0);
@@ -85,6 +85,7 @@ public class LessonCloAssessmentTests
         var rubric = await Resolve();
         Assert.Equal(4, rubric.Criteria.Length);
         Assert.Equal(100, rubric.Criteria.Sum(x => x.Weight));
+        Assert.Equal(10m, Assert.Single(rubric.Criteria, x => x.Clo == "SACH-BAI-TAP").Weight);
         Assert.Equal(rubric.Id, (await Resolve()).Id);
 
         using var grades = await client.PostAsJsonAsync($"/api/assessments/sessions/{session.Id}/rubrics/{rubric.Id}/grades",
@@ -100,15 +101,16 @@ public class LessonCloAssessmentTests
         Assert.Null(await db.Set<Assessment>().AsNoTracking().Select(x => x.Feedback).SingleAsync());
         var fullFeedback = string.Join(' ', Enumerable.Repeat("Em đã chia hình thành các phần bằng nhau.", 30));
         feedback.Text = fullFeedback;
-        using var withoutName = await client.PostAsync($"/api/assessments/{assessmentId}/feedback", null);
-        Assert.Equal(HttpStatusCode.BadGateway, withoutName.StatusCode);
+        using var wrongAddress = await client.PostAsync($"/api/assessments/{assessmentId}/feedback", null);
+        Assert.Equal(HttpStatusCode.BadGateway, wrongAddress.StatusCode);
+        fullFeedback = fullFeedback.Replace("Em", "Con");
         feedback.Text = $"Học sinh thử đã đạt CLO1. {fullFeedback}";
         using var withJargon = await client.PostAsync($"/api/assessments/{assessmentId}/feedback", null);
         Assert.Equal(HttpStatusCode.BadGateway, withJargon.StatusCode);
         feedback.Text = $"Học sinh thử được 7,5 điểm bài tập. {fullFeedback}";
         using var withScore = await client.PostAsync($"/api/assessments/{assessmentId}/feedback", null);
         Assert.Equal(HttpStatusCode.BadGateway, withScore.StatusCode);
-        feedback.Text = $"Học sinh thử đã làm tốt phần chia hình. {fullFeedback}";
+        feedback.Text = $"Cô nhận thấy con đã làm tốt phần chia hình. {fullFeedback}";
         using var accepted = await client.PostAsync($"/api/assessments/{assessmentId}/feedback", null);
         Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
 
@@ -118,7 +120,8 @@ public class LessonCloAssessmentTests
         Assert.Equal("Chia hình", assessment.GetProperty("lesson").GetProperty("name").GetString());
         Assert.Equal(7.75m, assessment.GetProperty("score").GetDecimal());
         Assert.Equal("SACH-BAI-TAP", assessment.GetProperty("criteria")[3].GetProperty("clo").GetString());
-        Assert.Equal(feedback.Text, assessment.GetProperty("feedback").GetString());
+        Assert.Equal($"Kính gửi phụ huynh học sinh Học sinh thử, dưới đây là nhận xét học tập của Học sinh thử trong buổi học 06/09/2026.\n\n{feedback.Text}",
+            assessment.GetProperty("feedback").GetString());
     }
 
     private record RubricResult(int Id, Criterion[] Criteria);

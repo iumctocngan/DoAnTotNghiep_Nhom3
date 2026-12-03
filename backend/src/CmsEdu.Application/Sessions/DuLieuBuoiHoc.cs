@@ -2,6 +2,9 @@ using CmsEdu.Domain.Enums;
 
 namespace CmsEdu.Application.Sessions;
 
+public record YeuCauNghiToanTrungTam(DateOnly StartDate, string Duration);
+public record PhanHoiKyNghi(DateOnly StartDate, DateOnly ResumeDate);
+
 /// <summary>
 /// DTO yêu cầu tạo mới buổi học cho một lớp học.
 /// </summary>

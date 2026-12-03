@@ -8,6 +8,8 @@ namespace CmsEdu.Application.Common.Interfaces;
 /// </summary>
 public interface IDichVuBuoiHoc
 {
+    Task<List<PhanHoiKyNghi>> LayKyNghiAsync(DateOnly tuNgay, DateOnly denNgay, CancellationToken maHuy);
+    Task<PhanHoiKyNghi> TaoKyNghiAsync(YeuCauNghiToanTrungTam yeuCau, CancellationToken maHuy);
     Task DongBoLichTuanAsync(int? maLop, string? giaoVienId, DateOnly tuNgay, DateOnly denNgay,
         CancellationToken maHuy = default);
 

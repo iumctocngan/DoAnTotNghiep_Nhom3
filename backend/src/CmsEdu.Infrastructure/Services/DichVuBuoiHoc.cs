@@ -14,7 +14,7 @@ namespace CmsEdu.Infrastructure.Services;
 /// <summary>
 /// Cài đặt dịch vụ xử lý nghiệp vụ buổi học (Session).
 /// </summary>
-public class DichVuBuoiHoc(AppDbContext nguCanh, ICurrentUser nguoiDungHienTai) : IDichVuBuoiHoc
+public partial class DichVuBuoiHoc(AppDbContext nguCanh, ICurrentUser nguoiDungHienTai) : IDichVuBuoiHoc
 {
     private const int KichThuocTrangToiDa = 100;
 
@@ -43,6 +43,7 @@ public class DichVuBuoiHoc(AppDbContext nguCanh, ICurrentUser nguoiDungHienTai) 
         var weekdays = days.Keys.ToArray();
 
         await using var transaction = await nguCanh.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, maHuy);
+        var closures = await LayKyNghiAsync(tuNgay, denNgay, maHuy);
         var classes = await nguCanh.Classes.AsNoTracking()
             .Where(x => x.Status == ClassStatus.Active && (maLop == null || x.Id == maLop) &&
                 (giaoVienId == null || x.MainTeacherUserId == giaoVienId) && weekdays.Contains(x.DayOfWeek) &&
@@ -69,6 +70,7 @@ public class DichVuBuoiHoc(AppDbContext nguCanh, ICurrentUser nguoiDungHienTai) 
         {
             var date = days[lop.DayOfWeek];
             if (date < lop.StartDate || date > lop.EndDate) continue;
+            if (closures.Any(x => x.StartDate <= date && date < x.ResumeDate)) continue;
             var slot = sessions[(lop.Id, date)];
             var regular = slot.FirstOrDefault(x => x.IsRegular == true) ?? slot.FirstOrDefault(x => x.IsRegular == null);
             if (regular != null)
@@ -173,6 +175,8 @@ public class DichVuBuoiHoc(AppDbContext nguCanh, ICurrentUser nguoiDungHienTai) 
         CancellationToken maHuy = default)
     {
         KiemTraYeuCau(yeuCau.StartTime, yeuCau.EndTime, yeuCau.Note);
+        await using var transaction = await nguCanh.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, maHuy);
+        await KiemTraNgayNghiAsync(yeuCau.SessionDate, maHuy);
 
         var lopHoc = await nguCanh.Classes
             .SingleOrDefaultAsync(item => item.Id == yeuCau.ClassId, maHuy)
@@ -206,6 +210,7 @@ public class DichVuBuoiHoc(AppDbContext nguCanh, ICurrentUser nguoiDungHienTai) 
 
         nguCanh.Sessions.Add(buoiHoc);
         await nguCanh.SaveChangesAsync(maHuy);
+        await transaction.CommitAsync(maHuy);
 
         buoiHoc.Class = lopHoc;
         buoiHoc.Lesson = baiHoc;
@@ -219,6 +224,8 @@ public class DichVuBuoiHoc(AppDbContext nguCanh, ICurrentUser nguoiDungHienTai) 
         CancellationToken maHuy = default)
     {
         KiemTraYeuCau(yeuCau.StartTime, yeuCau.EndTime, yeuCau.Note);
+        await using var transaction = await nguCanh.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, maHuy);
+        await KiemTraNgayNghiAsync(yeuCau.SessionDate, maHuy);
 
         var buoiHoc = await nguCanh.Sessions
             .Include(item => item.Class)
@@ -252,6 +259,7 @@ public class DichVuBuoiHoc(AppDbContext nguCanh, ICurrentUser nguoiDungHienTai) 
         buoiHoc.Note = ChuanHoaGhiChu(yeuCau.Note);
 
         await nguCanh.SaveChangesAsync(maHuy);
+        await transaction.CommitAsync(maHuy);
         return ChuyenThanhPhanHoi(buoiHoc);
     }
 

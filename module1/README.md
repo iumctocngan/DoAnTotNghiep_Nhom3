@@ -6,7 +6,7 @@ Mở **Đánh giá học sinh AI** tại `/assessments` bằng tài khoản Admi
 
 1. Trong **Hỏi đáp học liệu**, chọn lớp, bấm **Tạo CLO & Rubric**, chọn bài học trong chương trình và tài liệu PDF. Hệ thống lưu tệp gốc và tiêu chí đã tách vào bảng `LessonClo` theo lớp và bài.
 2. Trong Module 1, chọn lớp và buổi học. Nếu buổi đã gắn đúng bài, hệ thống tự chọn rubric từ CLO đã lưu. Buổi đã có điểm tiếp tục dùng phiên bản rubric đã chấm. Nhập Excel và tạo rubric thủ công vẫn dùng được khi cần. Chỉ học sinh có mặt trong buổi mới được đánh giá.
-3. Rubric mới chia 70% cho CLO bài học và 10% cho mỗi mục **Thái độ học tập**, **Kỹ năng học tập**, **Điểm sách bài tập**. Chọn mức 1–5 cho các tiêu chí rubric và nhập điểm sách bài tập trực tiếp trên thang 0–10. Sau đó bấm **Lưu điểm đã chọn**.
+3. Mọi chương trình dùng 70% cho CLO bài học và 10% cho mỗi tiêu chí **Thái độ học tập**, **Kỹ năng học tập** và **Bài tập về nhà**. Chọn mức 1–5 cho các tiêu chí rubric và nhập điểm bài tập về nhà trên thang 0–10. Sau đó bấm **Lưu điểm đã chọn**.
 4. Bấm **Tạo nhận xét**, chỉnh sửa bản nháp rồi bấm **Xác nhận và lưu nhận xét đã chọn**. Nhận xét mới từ Gemini có tối thiểu 250 từ, dựa vào mô tả CLO, điểm, mức rubric và lịch sử đối chiếu. Bảng xử lý tối đa ba yêu cầu cùng lúc và tái sử dụng bản nháp đã lưu.
 5. Dùng **Xem báo cáo cá nhân** và chọn lượt đánh giá. Báo cáo hiển thị tên, lớp, ngày, điểm, mức đánh giá, cảnh báo nếu có, nội dung đã học, bảng đánh giá, nhận xét và phần cần luyện tập. Chọn **Xuất báo cáo PDF** để lưu bố cục này.
 

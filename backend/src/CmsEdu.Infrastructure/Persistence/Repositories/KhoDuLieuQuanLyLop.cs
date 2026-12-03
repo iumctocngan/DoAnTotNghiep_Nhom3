@@ -57,6 +57,9 @@ public class KhoDuLieuQuanLyLop(AppDbContext duLieu) :
                     x.Class.MainTeacherUserId == lop.MainTeacherUserId)) &&
                     x.StartTime < lop.EndTime && lop.StartTime < x.EndTime))).ToListAsync(maHuy);
 
+    public Task<List<CenterClosure>> LayKyNghiTuNgayAsync(DateOnly tuNgay, CancellationToken maHuy) =>
+        duLieu.CenterClosures.AsNoTracking().Where(x => x.ResumeDate > tuNgay).ToListAsync(maHuy);
+
     public Task<List<Session>> LayBuoiDinhKyCoTheSuaAsync(int lopId, CancellationToken maHuy)
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(7));

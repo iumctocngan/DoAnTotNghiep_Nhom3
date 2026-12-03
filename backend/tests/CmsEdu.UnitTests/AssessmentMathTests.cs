@@ -27,9 +27,12 @@ public class AssessmentMathTests
         Assert.Equal(100m, rubric.Sum(x => x.Weight));
         Assert.All(rubric, x => Assert.True(x.Weight > 0));
         Assert.Equal(70m, rubric.Where(x => !x.FixedCriterion).Sum(x => x.Weight));
-        Assert.Equal(3, rubric.Count(x => x.FixedCriterion));
-        Assert.Equal("SACH-BAI-TAP", Assert.Single(rubric, x => x.NumericScore).Clo);
+        Assert.Equal(new[] { 10m, 10m, 10m }, rubric.Where(x => x.FixedCriterion).Select(x => x.Weight));
+        var homework = Assert.Single(rubric, x => x.NumericScore);
+        Assert.Equal("SACH-BAI-TAP", homework.Clo);
+        Assert.Equal("Bài tập về nhà", homework.Name);
         Assert.Equal(7.85m, AssessmentMath.WeightedScore(rubric, [8, 8, 8, 8, 6.5m]));
         Assert.Equal(99.99m, incoming[0].Weight);
     }
+
 }

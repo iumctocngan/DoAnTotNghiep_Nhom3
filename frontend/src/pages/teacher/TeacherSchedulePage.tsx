@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import './teacher-schedule.css';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { teacherApi } from '../../api/teacherApi';
 import { sessionApi } from '../../api/sessionApi';
 import { useAuth } from '../../context/AuthContext';
@@ -36,11 +36,32 @@ export function TeacherSchedulePage() {
   const navigate = useNavigate();
   const canAssess = hasPermission('assessments.view');
   const isAdmin = user?.role === 'Admin';
+  const canCreateClosure = isAdmin && hasPermission('sessions.manage');
+  const queryClient = useQueryClient();
   const teacherId = user?.userId;
   const [weekStart, setWeekStart] = useState(() => mondayOf(todayInVietnam()));
   const today = todayInVietnam();
   const weekDates = weekdays.map((_, i) => addDays(weekStart, i));
   const weekEnd = weekDates[6];
+  const [closureStart, setClosureStart] = useState(today);
+  const [closureDuration, setClosureDuration] = useState('oneWeek');
+  const closures = useQuery({
+    queryKey: ['center-closures', weekStart, weekEnd],
+    enabled: !!teacherId,
+    queryFn: () => sessionApi.getClosures(weekStart, weekEnd),
+  });
+  const createClosure = useMutation({
+    mutationFn: () => sessionApi.createClosure(closureStart, closureDuration),
+    onSuccess: async (closure) => {
+      setWeekStart(mondayOf(closure.startDate));
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['center-closures'] }),
+        queryClient.invalidateQueries({ queryKey: ['teacher-schedule'] }),
+        queryClient.invalidateQueries({ queryKey: ['sessions'] }),
+        queryClient.invalidateQueries({ queryKey: ['assessment-sessions'] }),
+      ]);
+    },
+  });
   const [attendanceSession, setAttendanceSession] = useState<TeacherScheduleResponse | null>(null);
   const nextAssessment = attendanceSession && canAssess && attendanceSession.sessionDate <= today
     ? assessmentLink(attendanceSession)
@@ -82,6 +103,36 @@ export function TeacherSchedulePage() {
         </div>
       </div>
 
+      {canCreateClosure && <details className="card mt-3">
+        <summary className="font-semibold">Nghỉ toàn trung tâm</summary>
+        <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={event => {
+          event.preventDefault();
+          createClosure.mutate();
+        }}>
+          <label className="grid gap-1">Ngày bắt đầu nghỉ
+            <input className="form-input" type="date" min={today} required value={closureStart}
+              onChange={event => setClosureStart(event.target.value)} />
+          </label>
+          <label className="grid gap-1">Thời gian nghỉ
+            <select className="form-input" value={closureDuration} onChange={event => setClosureDuration(event.target.value)}>
+              <option value="oneWeek">1 tuần</option>
+              <option value="twoWeeks">2 tuần</option>
+              <option value="oneMonth">1 tháng</option>
+            </select>
+          </label>
+          <button className="btn btn-primary" disabled={createClosure.isPending}>
+            {createClosure.isPending ? 'Đang dời lịch…' : 'Lưu kỳ nghỉ và dời lịch'}
+          </button>
+        </form>
+        {createClosure.isError && <p role="alert">{createClosure.error.message}</p>}
+        {createClosure.isSuccess && <p role="status">Đã lưu kỳ nghỉ. Học lại từ {formatDateDisplay(createClosure.data.resumeDate)}.</p>}
+      </details>}
+      {closures.isError && <p role="alert">Không thể tải lịch nghỉ toàn trung tâm.</p>}
+      {closures.data?.map(closure => <p key={closure.startDate} className="mt-3">
+        Nghỉ toàn trung tâm từ {formatDateDisplay(closure.startDate)} đến {formatDateDisplay(addDays(closure.resumeDate, -1))}.
+        Học lại từ {formatDateDisplay(closure.resumeDate)}.
+      </p>)}
+
       {teacherId && schedule.isError ? (
         <p className="alert alert-danger" role="alert">{schedule.error?.message || 'Không thể tải lịch giảng dạy.'}</p>
       ) : (
@@ -92,6 +143,8 @@ export function TeacherSchedulePage() {
               {weekDates.map((date, i) => <th scope="col" key={date} className={date === today ? 'teaching-calendar-today' : undefined}>
                 <span className="block">{weekdays[i]}</span>
                 <span className="block text-xs font-normal"><time dateTime={date}>{formatDateDisplay(date)}</time></span>
+                {closures.data?.some(closure => closure.startDate <= date && date < closure.resumeDate) &&
+                  <span className="block text-xs">Trung tâm nghỉ</span>}
                 {date === today && <span className="teaching-calendar-today-label">Hôm nay</span>}
               </th>)}
             </tr></thead>

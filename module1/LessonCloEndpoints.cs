@@ -70,12 +70,14 @@ public partial class AssessmentsController
     public async Task<IActionResult> ResolveLessonRubric(int id, CancellationToken ct)
     {
         var session = await FindSession(id, ct);
+        var existing = await db.Set<Assessment>().AsNoTracking().Where(x => x.SessionId == id)
+            .OrderByDescending(x => x.Rubric.LessonCloId.HasValue).ThenBy(x => x.Id)
+            .Select(x => x.Rubric).FirstOrDefaultAsync(ct);
+        if (existing != null) return Ok(Describe(existing));
         if (session.LessonId == null) return NoContent();
 
-        var rubrics = db.Set<AssessmentRubric>().AsNoTracking().Where(x => x.ClassId == session.ClassId && x.LessonCloId != null);
-        var existing = await db.Set<Assessment>().AsNoTracking().Where(x => x.SessionId == id && x.Rubric.LessonCloId != null)
-            .OrderBy(x => x.Id).Select(x => x.Rubric).FirstOrDefaultAsync(ct);
-        if (existing != null) return Ok(Describe(existing));
+        var rubrics = db.Set<AssessmentRubric>().AsNoTracking()
+            .Where(x => x.ClassId == session.ClassId && x.LessonCloId != null && x.UsesHomework && !x.IsArchived);
 
         var version = await db.Set<LessonClo>().AsNoTracking()
             .Where(x => x.ClassId == session.ClassId && x.LessonId == session.LessonId)
@@ -105,5 +107,8 @@ public partial class AssessmentsController
     }
 
     private static object Describe(AssessmentRubric rubric) =>
-        new { rubric.Id, rubric.Name, Criteria = JsonSerializer.Deserialize<Criterion[]>(rubric.DefinitionJson) };
+        new { rubric.Id, rubric.Name, Criteria = JsonSerializer.Deserialize<Criterion[]>(rubric.DefinitionJson)!
+            .Select(x => x.FixedCriterion && x.Clo == AssessmentMath.Homework.Clo
+                ? x with { Name = AssessmentMath.Homework.Name, Description = AssessmentMath.Homework.Description }
+                : x) };
 }

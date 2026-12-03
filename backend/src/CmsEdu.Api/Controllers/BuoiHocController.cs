@@ -19,6 +19,19 @@ public class BuoiHocController(
     IDichVuBuoiHoc dichVuBuoiHoc,
     IDichVuDiemDanh dichVuDiemDanh) : ControllerBase
 {
+    [HttpGet("closures")]
+    [HasPermission(Permissions.Sessions.View)]
+    public async Task<ActionResult<List<PhanHoiKyNghi>>> LayKyNghi(
+        [FromQuery] DateOnly fromDate, [FromQuery] DateOnly toDate, CancellationToken maHuy) =>
+        Ok(await dichVuBuoiHoc.LayKyNghiAsync(fromDate, toDate, maHuy));
+
+    [HttpPost("closures")]
+    [Authorize(Roles = "Admin")]
+    [HasPermission(Permissions.Sessions.Manage)]
+    public async Task<ActionResult<PhanHoiKyNghi>> TaoKyNghi(
+        YeuCauNghiToanTrungTam yeuCau, CancellationToken maHuy) =>
+        Ok(await dichVuBuoiHoc.TaoKyNghiAsync(yeuCau, maHuy));
+
     /// <summary>
     /// Lấy danh sách buổi học theo phạm vi quyền, có thể lọc theo lớp và khoảng ngày.
     /// </summary>

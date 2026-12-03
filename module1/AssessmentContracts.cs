@@ -18,6 +18,9 @@ public record GenerateLessonClo(Guid DocumentId, int? StartPage, int? EndPage);
 
 public static class AssessmentMath
 {
+    internal static readonly Criterion Homework = new("Bài tập về nhà", 10, "SACH-BAI-TAP",
+        "Điểm bài tập về nhà trên thang 10.", NumericScore: true, FixedCriterion: true);
+
     public static Criterion[] AddFixedCriteria(IReadOnlyList<Criterion> criteria)
     {
         // Allocate exact hundredths while preserving each source criterion's share.
@@ -39,8 +42,7 @@ public static class AssessmentMath
             new Criterion("Kỹ năng học tập", 10, "KY-NANG", "Tham gia làm việc nhóm và thuyết trình kết quả.",
                 ["Chưa tham gia nhóm hoặc trình bày.", "Tham gia khi được hỗ trợ, trình bày còn thiếu ý.", "Có đóng góp và trình bày được ý chính.",
                     "Phối hợp tốt và trình bày rõ ràng.", "Chủ động phối hợp, trình bày mạch lạc và giải thích được kết quả."], FixedCriterion: true),
-            new Criterion("Điểm sách bài tập", 10, "SACH-BAI-TAP", "Điểm bài làm trong sách bài tập trên thang 10.",
-                NumericScore: true, FixedCriterion: true)];
+            Homework];
     }
 
     public static decimal WeightedScore(IReadOnlyList<Criterion> criteria, IReadOnlyList<decimal> scores)

@@ -101,6 +101,9 @@ namespace CmsEdu.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("IsArchived")
+                        .HasColumnType("bit");
+
                     b.Property<int?>("LessonCloId")
                         .HasColumnType("int");
 
@@ -109,15 +112,18 @@ namespace CmsEdu.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<bool>("UsesHomework")
+                        .HasColumnType("bit");
+
                     b.HasKey("Id");
 
                     b.HasIndex("ClassId");
 
                     b.HasIndex("LessonCloId");
 
-                    b.HasIndex("ClassId", "LessonCloId")
+                    b.HasIndex("ClassId", "LessonCloId", "UsesHomework")
                         .IsUnique()
-                        .HasFilter("[LessonCloId] IS NOT NULL");
+                        .HasFilter("[LessonCloId] IS NOT NULL AND [IsArchived] = 0");
 
                     b.ToTable("AssessmentRubric");
                 });
@@ -223,6 +229,19 @@ namespace CmsEdu.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("AuditLogs", (string)null);
+                });
+
+            modelBuilder.Entity("CmsEdu.Domain.Entities.CenterClosure", b =>
+                {
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.Property<DateOnly>("ResumeDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("StartDate");
+
+                    b.ToTable("CenterClosures");
                 });
 
             modelBuilder.Entity("CmsEdu.Domain.Entities.Class", b =>

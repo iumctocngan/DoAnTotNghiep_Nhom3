@@ -6,6 +6,8 @@ public class AssessmentRubric
     public int ClassId { get; set; }
     public Class Class { get; set; } = null!;
     public int? LessonCloId { get; set; }
+    public bool UsesHomework { get; set; } = true;
+    public bool IsArchived { get; set; }
     public string Name { get; set; } = "";
     // Immutable definition: preserves the rubric/CLO used by historical grades.
     public string DefinitionJson { get; set; } = "";

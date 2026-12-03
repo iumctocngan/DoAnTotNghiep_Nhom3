@@ -20,6 +20,7 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Class> Classes => Set<Class>();
     public DbSet<Enrollment> Enrollments => Set<Enrollment>();
     public DbSet<Session> Sessions => Set<Session>();
+    public DbSet<CenterClosure> CenterClosures => Set<CenterClosure>();
     public DbSet<Attendance> Attendances => Set<Attendance>();
     public DbSet<StudentRemark> StudentRemarks => Set<StudentRemark>();
     public DbSet<Invoice> Invoices => Set<Invoice>();
@@ -39,11 +40,13 @@ public class AppDbContext : IdentityDbContext<ApplicationUser>
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
+        builder.Entity<CenterClosure>().HasKey(x => x.StartDate);
         builder.Entity<AssessmentRubric>().Property(x => x.Name).HasMaxLength(200);
         builder.Entity<AssessmentRubric>().HasOne(x => x.Class).WithMany().HasForeignKey(x => x.ClassId).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<AssessmentRubric>().HasOne<LessonClo>().WithMany().HasForeignKey(x => x.LessonCloId).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<AssessmentRubric>().HasIndex(x => x.ClassId);
-        builder.Entity<AssessmentRubric>().HasIndex(x => new { x.ClassId, x.LessonCloId }).IsUnique().HasFilter("[LessonCloId] IS NOT NULL");
+        builder.Entity<AssessmentRubric>().HasIndex(x => new { x.ClassId, x.LessonCloId, x.UsesHomework })
+            .IsUnique().HasFilter("[LessonCloId] IS NOT NULL AND [IsArchived] = 0");
         builder.Entity<LessonClo>().Property(x => x.FileName).HasMaxLength(255);
         builder.Entity<LessonClo>().HasOne<Class>().WithMany().HasForeignKey(x => x.ClassId).OnDelete(DeleteBehavior.Restrict);
         builder.Entity<LessonClo>().HasOne<Lesson>().WithMany().HasForeignKey(x => x.LessonId).OnDelete(DeleteBehavior.Restrict);

@@ -96,19 +96,34 @@ public class DichVuLopHoc(IKhoDuLieuLopHoc kho, ICurrentUser nguoiDung)
         if (ngayDau > ngayCuoi || ngayCuoi > DateOnly.MaxValue.DayNumber)
             throw new ValidationException("Khoảng ngày của lớp không có đủ ngày học theo lịch đã chọn.");
 
+        var kyNghi = await kho.LayKyNghiTuNgayAsync(DateOnly.FromDayNumber(ngayDau), maHuy);
+        var ngayHocDuKien = new List<DateOnly>();
+        for (var ngay = ngayDau; ngay <= ngayCuoi; ngay += 7)
+        {
+            var ngayHoc = DateOnly.FromDayNumber(ngay);
+            if (kyNghi.Any(x => x.StartDate <= ngayHoc && ngayHoc < x.ResumeDate))
+            {
+                ngayCuoi += 7;
+                if (ngayCuoi > DateOnly.MaxValue.DayNumber)
+                    throw new ValidationException("Kỳ nghỉ đẩy lịch lớp vượt giới hạn ngày.");
+                continue;
+            }
+            ngayHocDuKien.Add(ngayHoc);
+        }
+        if (lop.EndDate.HasValue) lop.EndDate = DateOnly.FromDayNumber((int)ngayCuoi);
+
         var trungKhung = (await kho.LayBuoiCungKhungGioAsync(lop,
             DateOnly.FromDayNumber(ngayDau), DateOnly.FromDayNumber((int)ngayCuoi), maHuy))
             .ToLookup(x => x.SessionDate);
 
-        for (var ngay = ngayDau; ngay <= ngayCuoi; ngay += 7)
+        for (var thuTu = 0; thuTu < ngayHocDuKien.Count; thuTu++)
         {
-            var ngayHoc = DateOnly.FromDayNumber(ngay);
+            var ngayHoc = ngayHocDuKien[thuTu];
             if (trungKhung[ngayHoc].Any(x => x.ClassId != lop.Id))
                 throw new ConflictException($"Giáo viên đã có buổi học trùng giờ ngày {ngayHoc:dd/MM/yyyy}.");
             if (trungKhung[ngayHoc].Any(x => x.ClassId == lop.Id))
                 continue;
 
-            var thuTu = (ngay - ngayDau) / 7;
             lop.Sessions.Add(new Session
             {
                 IsRegular = true,

@@ -9,7 +9,17 @@ import type {
   UpdateSessionRequest,
 } from '../types/session';
 
+export type CenterClosure = { startDate: string; resumeDate: string };
+
 export const sessionApi = {
+  getClosures: (fromDate: string, toDate: string) =>
+    apiClient<CenterClosure[]>('/api/sessions/closures', { params: { fromDate, toDate } }),
+
+  createClosure: (startDate: string, duration: string) =>
+    apiClient<CenterClosure>('/api/sessions/closures', {
+      method: 'POST', body: JSON.stringify({ startDate, duration }),
+    }),
+
   getSessions: (params?: SessionFilterParams) =>
     apiClient<PagedResult<SessionResponse>>('/api/sessions', {
       params: params as Record<string, unknown>,
